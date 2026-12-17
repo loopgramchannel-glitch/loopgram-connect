@@ -1,0 +1,86 @@
+[
+ {
+  "capability": "code",
+  "source": "github loopgramchannel-glitch/loopgramchannel (Lovable TanStack Start project)",
+  "outcome": "copy as-is",
+  "status": "verified",
+  "next_action": "none"
+ },
+ {
+  "capability": "schema",
+  "source": "Cloudflare D1 (db/schema.sql)",
+  "outcome": "preserve existing D1 database at owner's request (owner supplied D1 keys)",
+  "status": "verified",
+  "next_action": "home feed loads real posts and media in preview"
+ },
+ {
+  "capability": "records",
+  "source": "Cloudflare D1",
+  "outcome": "stay in the owner's D1 database, no export needed",
+  "status": "verified",
+  "next_action": "home feed loads real posts and media in preview"
+ },
+ {
+  "capability": "auth identities",
+  "source": "Firebase email/password",
+  "outcome": "preserve Firebase (owner supplied Firebase keys)",
+  "status": "preserved",
+  "next_action": "owner signs in to /login to verify"
+ },
+ {
+  "capability": "authorization",
+  "source": "requireOwner() + OWNER_UID",
+  "outcome": "preserve",
+  "status": "preserved",
+  "next_action": "verify with owner sign-in"
+ },
+ {
+  "capability": "uploaded file bytes",
+  "source": "Cloudflare R2",
+  "outcome": "preserve bucket",
+  "status": "verified",
+  "next_action": "home feed loads real posts and media in preview"
+ },
+ {
+  "capability": "external providers",
+  "source": "Algolia, Turnstile, YouTube Data API, Cloudflare KV, Pixabay, Upstash (legacy)",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "store secrets; PIXABAY_API_KEY not supplied"
+ },
+ {
+  "capability": "public endpoints",
+  "source": "src/routes/api/public/*",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "verify"
+ },
+ {
+  "capability": "schedules",
+  "source": "external cron -> POST /api/public/jobs",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "owner repoints cron to new published URL"
+ },
+ {
+  "capability": "secrets",
+  "source": "chat message",
+  "outcome": "store in project secrets",
+  "status": "stored",
+  "next_action": "owner rotates keys exposed in the public GitHub README and in chat; PIXABAY_API_KEY not supplied"
+ },
+ {
+  "capability": "cutover",
+  "source": "loopgramchannel.com",
+  "outcome": "owner decision",
+  "status": "pending",
+  "next_action": "publish and connect domain"
+ },
+ {
+  "capability": "verification",
+  "source": "-",
+  "outcome": "build OK, 334 tests pass, home feed and login render",
+  "status": "partial",
+  "next_action": "owner sign-in and Studio Health not exercised"
+ }
+]
