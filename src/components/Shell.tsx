@@ -3,12 +3,10 @@ import { InstallButton } from "./InstallButton";
 import { MoreMenu } from "./MoreMenu";
 import { InstallBanner } from "./InstallBanner";
 import {
-  LogIn,
   LogOut,
   Clapperboard,
   Home,
   Search,
-  UserCircle2,
   Menu,
   Compass,
   Plus,
@@ -112,16 +110,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex shrink-0 items-center gap-0 sm:gap-1">
           <InstallButton />
           <MoreMenu />
-          {!auth.user && (
-            <Link
-              to="/login"
-              aria-label="Sign in"
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-primary p-1.5 sm:px-4 text-sm font-semibold text-primary-foreground shadow-glow transition hover:opacity-90"
-            >
-              <UserCircle2 className="h-5 w-5 shrink-0" />
-              <span className="hidden sm:inline">Sign in</span>
-            </Link>
-          )}
+          {/* No sign-in button for visitors: only the owner signs in, by opening /login directly. */}
           {auth.user && auth.role === "owner" && (
             <Link
               to="/studio"

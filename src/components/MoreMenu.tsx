@@ -1,4 +1,5 @@
-// Shared top-bar account, privacy and legal menu.
+// Shared top-bar menu: privacy and legal links for everyone, account links only once signed in.
+// Visitors have no accounts, so they are never shown a sign-in or account link.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -13,7 +14,6 @@ import {
   Scale,
   Settings,
   UserCircle2,
-  LogIn,
   LayoutDashboard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ export function MoreMenu() {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const label = user ? "Account settings and more" : "More";
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +69,7 @@ export function MoreMenu() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen((o) => !o)}
-        aria-label="Account settings and more"
+        aria-label={label}
         aria-expanded={open}
         aria-haspopup="menu"
         title="More"
@@ -79,22 +80,21 @@ export function MoreMenu() {
       {open && (
         <div
           role="menu"
-          aria-label="Account settings and more"
+          aria-label={label}
           className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border bg-card p-2 text-card-foreground shadow-xl"
         >
-          <div className="flex min-w-0 items-center gap-2.5 border-b px-3 py-3">
-            <UserCircle2 className="h-7 w-7 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <p className="break-all text-sm font-medium">{!ready ? "Loading account…" : user?.email ?? (user ? "Signed in" : "Guest")}</p>
-              {ready && user && <p className="text-xs text-muted-foreground">{role === "owner" ? "Owner" : "Member"}</p>}
+          {user && (
+            <div className="flex min-w-0 items-center gap-2.5 border-b px-3 py-3">
+              <UserCircle2 className="h-7 w-7 shrink-0 text-muted-foreground" />
+              <div className="min-w-0">
+                <p className="break-all text-sm font-medium">{user.email ?? "Signed in"}</p>
+                {ready && <p className="text-xs text-muted-foreground">{role === "owner" ? "Owner" : "Member"}</p>}
+              </div>
             </div>
-          </div>
+          )}
           <div className="space-y-0.5 py-2">
-            <Button asChild variant="ghost" className="w-full justify-start">
+            {user && <Button asChild variant="ghost" className="w-full justify-start">
               <Link to="/settings" role="menuitem" onClick={() => setOpen(false)}><Settings /><span>Account settings</span></Link>
-            </Button>
-            {ready && !user && <Button asChild variant="ghost" className="w-full justify-start">
-              <Link to="/login" role="menuitem" onClick={() => setOpen(false)}><LogIn /><span>Sign in</span></Link>
             </Button>}
             {ready && user && role === "owner" && <Button asChild variant="ghost" className="w-full justify-start">
               <Link to="/studio" role="menuitem" onClick={() => setOpen(false)}><LayoutDashboard /><span>Creator Studio</span></Link>

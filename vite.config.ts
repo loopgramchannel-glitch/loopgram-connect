@@ -9,6 +9,45 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Watch pages have one address per video. The published feed files list every video, so each
+// one is prebuilt as its own static file; a video added after this build is served by the
+// static host's fallback page until the next build. A feed that cannot be read prebuilds none.
+const MEDIA_BASE = (process.env["VITE_MEDIA_BASE"] || "https://media.loopgramchannel.com").replace(
+  /\/+$/,
+  "",
+);
+const MAX_WATCH_PAGES = 2000;
+
+async function feedJson(path: string): Promise<unknown> {
+  try {
+    const res = await fetch(`${MEDIA_BASE}/${path}`, { signal: AbortSignal.timeout(15_000) });
+    return res.ok ? ((await res.json()) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function watchPagePaths(): Promise<string[]> {
+  const latest = (await feedJson("feed/latest.json")) as { v?: unknown } | null;
+  if (typeof latest?.v !== "number") return [];
+  const ids = new Set<string>();
+  const add = (list: unknown) => {
+    if (!Array.isArray(list)) return 0;
+    for (const item of list) {
+      const id = (item as { id?: unknown } | null)?.id;
+      if (typeof id === "string" && /^[a-z0-9-]{3,64}$/.test(id)) ids.add(id);
+    }
+    return list.length;
+  };
+  add(await feedJson(`feed/v${latest.v}/new.json`));
+  for (let shard = 0; shard < 5; shard++) {
+    if (add(await feedJson(`feed/v${latest.v}/pool/s${shard}.json`)) < 100) break;
+  }
+  return [...ids].slice(0, MAX_WATCH_PAGES).map((id) => `/post/${id}`);
+}
+
+const watchPages = await watchPagePaths();
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -16,7 +55,8 @@ export default defineConfig({
     server: { entry: "server" },
     // Visitor pages with a fixed address are built once into static files: opening them runs
     // no server code, and their content loads in the browser from the media CDN.
-    // Watch pages (/post/<id>) have one address per video, so they cannot be listed here.
+    // /posts and /you are old addresses that move to Home in the browser; /sitemap.xml is
+    // written once from the published feed files.
     pages: [
       "/",
       "/shorts",
@@ -27,6 +67,10 @@ export default defineConfig({
       "/dmca",
       "/privacy",
       "/terms",
+      "/posts",
+      "/you",
+      "/sitemap.xml",
+      ...watchPages,
     ].map((path) => ({ path })),
     prerender: { enabled: true, autoStaticPathsDiscovery: false },
   },

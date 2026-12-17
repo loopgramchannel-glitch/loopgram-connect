@@ -15,7 +15,7 @@ import { MoreMenu } from "@/components/MoreMenu";
 
 afterEach(cleanup);
 beforeEach(() => { state.ready = true; state.user = null; state.role = null; });
-const open = () => { render(<MoreMenu />); fireEvent.click(screen.getByRole("button", { name: "Account settings and more" })); };
+const open = () => { render(<MoreMenu />); fireEvent.click(screen.getByRole("button", { name: /^(More|Account settings and more)$/ })); };
 
 it("does not expose Creator Studio to a guest", () => {
   open();
@@ -30,4 +30,16 @@ it("exposes Creator Studio to the verified owner", () => {
   state.user = { email: "owner@example.com" }; state.role = "owner";
   open();
   expect(screen.getByRole("menuitem", { name: "Creator Studio" }).getAttribute("href")).toBe("/studio");
+});
+it("shows a guest no sign-in or account link", () => {
+  open();
+  expect(screen.queryByRole("menuitem", { name: "Sign in" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Account settings" })).toBeNull();
+  expect(screen.queryByText("Guest")).toBeNull();
+  expect(screen.getByRole("menuitem", { name: "Cookie & privacy settings" })).toBeTruthy();
+});
+it("keeps Account settings for a signed-in account", () => {
+  state.user = { email: "owner@example.com" }; state.role = "owner";
+  open();
+  expect(screen.getByRole("menuitem", { name: "Account settings" }).getAttribute("href")).toBe("/settings");
 });
