@@ -1,9 +1,7 @@
-// Owner posts: public read + owner-only Studio writes (requireOwner on every write).
-// Durable posts live in D1; public pages use bounded SQL reads and isolate/edge caches.
+// Owner posts: owner-only Studio reads and writes (requireOwner on every call).
+// Durable posts live in D1; visitors never reach this file, they read static feed files (lib/api.ts).
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { setResponseHeader } from "@tanstack/react-start/server";
-import { EDGE_DATA_CACHE } from "./edge-cache";
 import { Post, fastPost, sortPosts, type PostT } from "./posts";
 
 const tok = z.object({ token: z.string().min(20).max(4096) });
@@ -78,90 +76,8 @@ async function readPostsUncached(): Promise<PostT[]> {
 }
 // Compatibility entry point: invalidates local caches only, never serializes a catalog to KV.
 export async function writeCache(_list: PostT[] = []) {
-  const { invalidateCatalog } = await import('./catalog.server');
-  invalidateCatalog();
-  pub = null;
   l1 = null;
-  one.clear();
 }
-
-let pub: { v: PostT[]; exp: number } | null = null;
-/** Public: published posts only. Fails soft to an empty list. */
-export const getPosts = createServerFn({ method: "GET" }).handler(async () => {
-  try {
-    setResponseHeader("cache-control", EDGE_DATA_CACHE);
-  } catch {
-    /* internal SSR call */
-  }
-  if (pub && pub.exp > Date.now()) return pub.v;
-  const { readCatalogPage } = await import('./catalog.server');
-  // Legacy shelves/search previews are bounded to 200 candidates; Home pages independently.
-  const v: PostT[] = [];
-  let cursor: string | undefined;
-  for (let i = 0; i < 4; i++) {
-    const page = await readCatalogPage({ limit: 50, ...(cursor ? { cursor } : {}) });
-    v.push(...page.posts);
-    if (!page.next) break;
-    cursor = page.next;
-  }
-  pub = { v, exp: Date.now() + 15_000 };
-  return v;
-});
-
-/** Public: one page (~20 posts) of the mixed home feed. Cursor comes from the previous page. */
-export const getPostsPage = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) =>
-    z
-      .object({
-        cursor: z.string().max(512).optional(),
-        limit: z.number().int().min(1).max(50).optional(),
-        c: z.string().max(40).optional(),
-      })
-      .parse(d ?? {}),
-  )
-  .handler(async ({ data }) => {
-    try {
-      setResponseHeader("cache-control", EDGE_DATA_CACHE);
-    } catch {
-      /* internal SSR call */
-    }
-    const { readCatalogPage } = await import('./catalog.server');
-    return readCatalogPage(data);
-  });
-
-// Per-instance 15s memo for single-post checks (absorbs a viral video's burst; also memoises "not found").
-const one = new Map<string, { v: PostT | null; exp: number }>();
-/** Public watch page check: reads the authoritative D1 row, never the cached list,
- * so unpublished/deleted/rejected posts disappear immediately even if Redis or Algolia are stale. */
-export const getPublicPost = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ id: z.string().regex(/^[a-z0-9-]{3,64}$/) }).parse(d))
-  .handler(async ({ data }): Promise<PostT | null> => {
-    try {
-      setResponseHeader("cache-control", EDGE_DATA_CACHE);
-    } catch {
-      /* internal SSR call */
-    }
-    const hit = one.get(data.id);
-    if (hit && hit.exp > Date.now()) return hit.v;
-    const { d1 } = await import("./backend.server");
-    const { isPublicEligible } = await import("./owner-content");
-    let v: PostT | null = null;
-    try {
-      const it = (
-        await d1<{ body: string; status: string }>("SELECT body, status FROM posts WHERE id = ?1", [
-          data.id,
-        ])
-      ).results[0];
-      const p = it ? Post.safeParse(JSON.parse(it.body ?? "null")) : null;
-      v = it && p?.success && isPublicEligible(it.status, p.data.published) ? p.data : null;
-    } catch {
-      // D1 unavailable: fall back to the published list (which itself only holds eligible posts).
-      v = (await readPosts().catch(() => [])).find((p) => p.id === data.id && p.published) ?? null;
-    }
-    if (one.size > 2000) one.clear();
-    one.set(data.id, { v, exp: Date.now() + 15_000 });
-    return v;
-  });
 
 export const studioPosts = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => tok.parse(d))

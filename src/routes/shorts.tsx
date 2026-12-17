@@ -12,6 +12,8 @@ import { shareLink } from "@/lib/share";
 import type { PostT } from "@/lib/posts";
 
 export const Route = createFileRoute("/shorts")({
+  // Loaded in the browser from static feed files; the server never fetches or renders feed data.
+  ssr: false,
   head: () => ({
     links: [{ rel: "canonical", href: "https://loopgramchannel.com/shorts" }],
     meta: [

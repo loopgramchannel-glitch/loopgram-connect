@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { chunk, purgeUrls } from "@/lib/cf-purge";
-import { cachePolicy } from "@/server";
-
-const html = () => new Response("<p>x</p>", { headers: { "content-type": "text/html" } });
-const get = (p: string) => new Request(`https://loopgramchannel.com${p}`);
-
-describe("edge cache TTL", () => {
-  it("home and shorts are cached 5 minutes with 1 day stale-while-revalidate", () => {
-    for (const p of ["/", "/shorts"])
-      expect(cachePolicy(get(p), html())).toContain("s-maxage=300, stale-while-revalidate=86400");
-  });
-  it("search results are edge-cached per query", () => {
-    expect(cachePolicy(get("/search?q=dance"), html())).toContain("s-maxage=300");
-  });
-});
 
 describe("purge on publish/delete", () => {
   it("flushes the feeds and the changed post, plain and build-keyed", () => {

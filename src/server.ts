@@ -2,11 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { shielded, shareableRequest, type EdgeContext } from "./lib/edge-shield";
-import { BUILD_ID } from "./lib/build-id";
 import { readEnv, syncWorkerEnv } from "./lib/worker-env";
-import { traceResponse } from "./lib/trace-response";
-import { isProbePath, probeResponse } from "./lib/probe-guard";
 import { siteVerificationResponse } from "./lib/site-verification";
 
 type ServerEntry = {
@@ -50,44 +46,8 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-// Public pages that are identical for every visitor: shared edge cache absorbs traffic spikes.
-const EDGE_CACHE: [RegExp, string][] = [
-  [/^\/$/, "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=86400"],
-  [
-    /^\/shorts$/,
-    "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=86400",
-  ],
-  [
-    /^\/(explore|search)$/,
-    "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=86400",
-  ],
-  [
-    /^\/post\/[a-z0-9-]{3,64}$/,
-    "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=86400",
-  ],
-];
-const IMMUTABLE = /^\/assets\/.+\.[a-f0-9]{6,}\.|^\/assets\//;
-
-export function cachePolicy(req: Request, res: Response): string | null {
-  if (req.method !== "GET" || res.status !== 200) return null;
-  if (res.headers.has("cache-control") || res.headers.has("set-cookie")) return null;
-  if (!shareableRequest(req)) return null;
-  const url = new URL(req.url);
-  if (IMMUTABLE.test(url.pathname)) return "public, max-age=31536000, immutable";
-  if (url.pathname.startsWith("/_serverFn") || url.pathname.startsWith("/api/")) return null;
-  if (!(res.headers.get("content-type") ?? "").includes("text/html")) return null;
-  for (const [re, v] of EDGE_CACHE) if (re.test(url.pathname)) return v;
-  return null;
-}
-
-function withCache(req: Request, res: Response): Response {
-  const v = cachePolicy(req, res);
-  if (!v) return res;
-  const out = new Response(res.body, res);
-  out.headers.set("cache-control", v);
-  return out;
-}
-
+// Visitor pages are static shells that read feed files from the media CDN, so this entry does
+// no caching or data work for them: it only serves the owner's Studio, sign-in and ownership checks.
 // Firebase sign-in pages served from our own domain (see auth-domain.ts).
 async function proxyFirebaseAuth(request: Request, env: unknown): Promise<Response> {
   const e = env as Record<string, string | undefined> | undefined;
@@ -106,20 +66,11 @@ async function proxyFirebaseAuth(request: Request, env: unknown): Promise<Respon
   });
 }
 
-// ---- Edge shield: Cloudflare Cache API in front of every shareable GET ----
-function edgeCache(): Cache | null {
-  const c = (globalThis as { caches?: { default?: Cache } }).caches?.default;
-  return c ?? null;
-}
-
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const verification = siteVerificationResponse(request);
       if (verification) return verification;
-      const trace = traceResponse(request);
-      if (trace) return trace;
-      if (isProbePath(new URL(request.url).pathname)) return probeResponse();
       syncWorkerEnv(env);
       const { isFirebaseAuthPath } = await import("./lib/auth-domain");
       if (isFirebaseAuthPath(new URL(request.url).pathname))
@@ -135,15 +86,7 @@ export default {
         setNativeKV(kv);
       }
       const handler = await getServerEntry();
-      const response = await shielded(
-        request,
-        ctx as EdgeContext,
-        async () => withCache(request, await handler.fetch(request, env, ctx)),
-        BUILD_ID,
-        edgeCache(),
-      );
-      // Background jobs run via POST /api/public/jobs (cron), never on visitor requests (CPU limit).
-      return await normalizeCatastrophicSsrResponse(response);
+      return await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
     } catch (error) {
       console.error(
         JSON.stringify({

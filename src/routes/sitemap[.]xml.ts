@@ -5,8 +5,9 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const { readPosts } = await import("@/lib/posts.functions");
-        const posts = await readPosts().catch(() => []);
+        // Same static feed files visitors read; no database call.
+        const { fetchFeed } = await import("@/lib/api");
+        const posts = await fetchFeed();
         return new Response(sitemapXml(posts), {
           headers: {
             "content-type": "application/xml; charset=utf-8",

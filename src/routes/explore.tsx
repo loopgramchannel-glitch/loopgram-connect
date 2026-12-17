@@ -31,6 +31,8 @@ import { AdSlot } from "@/components/AdSlot";
 import { ShortTile } from "@/components/Shorts";
 
 export const Route = createFileRoute("/explore")({
+  // Loaded in the browser from static feed files; the server never fetches or renders feed data.
+  ssr: false,
   head: () => ({
     links: [{ rel: "canonical", href: "https://loopgramchannel.com/explore" }],
     meta: [

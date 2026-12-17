@@ -10,6 +10,8 @@ import { feedPosts } from "@/lib/safe-data";
 
 export const Route = createFileRoute("/")({
   validateSearch: z.object({ c: z.string().max(40).optional() }),
+  // Loaded in the browser from static feed files; the server never fetches or renders feed data.
+  ssr: false,
   head: () => ({
     scripts: [{ type: "application/ld+json", children: JSON.stringify(siteJsonLd) }],
     links: [{ rel: "canonical", href: "https://loopgramchannel.com/" }],

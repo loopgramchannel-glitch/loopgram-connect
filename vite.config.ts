@@ -14,5 +14,10 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // The home page is built once into a static file: opening it runs no server code.
+    // Other pages are not listed (the prebuild pass cannot render them yet) and get a
+    // data-free page frame per request; their content loads in the browser from the media CDN.
+    pages: [{ path: "/" }],
+    prerender: { enabled: true, autoStaticPathsDiscovery: false },
   },
 });

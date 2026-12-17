@@ -1,5 +1,11 @@
 # Roadmap
 
+## Rebuild (one change at a time, in the owner's order)
+- [x] Change 1, visitor path: visitor pages read static feed files from the media address; no visitor database or server-function calls.
+- [ ] Publishing: Studio saves do not yet rewrite the static feed files, so new or removed posts do not reach visitors — waits on the owner naming the publishing step.
+- [ ] Site settings for visitors (ads, banner, maintenance, Top 10 picks, edited legal text, contact email) need a static settings file — waits on the owner's decision.
+- [ ] Only Home is prebuilt as a static file; other visitor pages still get a data-free page frame from the server (prebuild fails with "Max redirects reached") — fully static needs the hosting move in the owner's plan.
+
 ## ExoClick ownership verification
 - [x] Serve both verification URLs directly with the exact token and no application redirect; root metadata verified in preview, 45 tests passed and build OK.
 - [ ] Check the custom-domain response after deployment; requires publishing to the host serving loopgramchannel.com.

@@ -12,6 +12,8 @@ import { searchPosts, searchSuggestions } from "@/lib/local-search";
 
 export const Route = createFileRoute("/search")({
   validateSearch: z.object({ q: z.string().max(100).optional().catch(undefined) }),
+  // Loaded in the browser from static feed files; the server never fetches or renders feed data.
+  ssr: false,
   head: () => ({
     links: [{ rel: "canonical", href: "https://loopgramchannel.com/search" }],
     meta: [

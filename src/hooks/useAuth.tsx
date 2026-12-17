@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Auth, User } from "firebase/auth";
+import { useRouterState } from "@tanstack/react-router";
 import {
   getPublicConfig,
   whoami,
@@ -36,6 +37,9 @@ type AuthState = {
 // instead of creating a new one the already-mounted provider doesn't fill.
 const g = globalThis as { __lgAuthCtx?: React.Context<AuthState | null> };
 const Ctx = (g.__lgAuthCtx ??= createContext<AuthState | null>(null));
+
+/** Pages where an account matters. Everywhere else a visitor loads no sign-in code and calls no server. */
+const ACCOUNT_PATHS = /^\/(login|studio|settings|you)(\/|$)/;
 
 let authPromise: Promise<Auth> | null = null;
 function getAuthLazy(): Promise<Auth> {
@@ -67,8 +71,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role | null>(null);
   const [settings, setSettings] = useState<SiteSettingsT | null>(null);
   const current = useRef<User | null>(null);
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const onAccountPage = ACCOUNT_PATHS.test(path);
+  const [started, setStarted] = useState(false);
+  // Sign-in starts on the first account page and then stays on for the rest of the visit.
+  const active = started || onAccountPage;
+  useEffect(() => {
+    if (onAccountPage) setStarted(true);
+  }, [onAccountPage]);
 
   useEffect(() => {
+    if (!active) return;
     let unsub = () => {};
     let alive = true;
     getPublicConfig()
@@ -99,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       alive = false;
       unsub();
     };
-  }, []);
+  }, [active]);
 
   // Live presence: ping while a signed-in user has the site open and visible.
   useEffect(() => {
@@ -184,8 +197,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [role]);
 
   const value = useMemo(
-    () => ({ ready, user, role, settings, getToken, signIn, signUp, resetPassword, signOut }),
-    [ready, user, role, settings, getToken, signIn, signUp, resetPassword, signOut],
+    () => ({
+      // Plain visitors are guests straight away: nothing to wait for.
+      ready: active ? ready : true,
+      user,
+      role,
+      settings,
+      getToken,
+      signIn,
+      signUp,
+      resetPassword,
+      signOut,
+    }),
+    [active, ready, user, role, settings, getToken, signIn, signUp, resetPassword, signOut],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,3 +1,6 @@
+
+- Visitor pages never call a server function, /api route or database: they read static feed files from the media CDN through src/lib/api.ts, and src/server.ts does no caching or data work for them. Why: visitor traffic must not be able to cause server errors or database load.
+
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
@@ -32,7 +35,6 @@ use the editor.
 ## Architecture rules
 - Handle ownership URLs via site-verification.ts before SSR; share the token with root head. Why: avoid redirects.
 - Cookie consent is provider-independent and must not initialize Google's dataLayer or gtag; ad permission still uses stored choices and consent-change events. Why: unused Google advertising tags must not be recreated.
-- Keep the four data flows separate (see docs/ARCHITECTURE.md): public catalog reads use bounded D1 pages with edge/isolate caching; never read R2 on ordinary pages.
 - YouTube trailers must pass the `resolveVideos()` playability check before they're shown; LOOPGRAM never presents trailers as full movies.
 - Paged lists use `useInfiniteList` (src/lib/infinite.ts) + `InfiniteFooter`; one engine keeps dedupe, end detection and retry consistent.
 - Search index writes go only through `handleSearchJob()` in algolia.server.ts (admin key, server-only); the browser queries Algolia with the search-only key. One job entry point lets the D1 job queue reuse it.
@@ -53,13 +55,10 @@ use the editor.
 
 - Permanent data lives in Cloudflare D1 (schema in db/schema.sql), reached only via `d1()`/`d1Batch()` in backend.server.ts over the D1 HTTP API; multi-statement batches are transactions. Background jobs are rows in the D1 `jobs` table leased via queue.server.ts. Why: no AWS; one Cloudflare account holds data, queue and media.
 - Studio Health lists every key per service from `SERVICE_KEYS` (studio.functions.ts) as set/missing only, never values. Why: owner sees all keys in one place without leaking them.
-- Public HTML pages (/, /explore, /search, /post/:id) get shared edge-cache headers via `cachePolicy()` in src/server.ts; signed-in, cookie-setting, error, /studio, /login, /api and server-function responses are never edge-cached. Why: the CDN absorbs traffic spikes instead of the worker, Redis and D1.
 - `d1Batch()` uses the native `env.DB` binding when the host provides one, else the D1 HTTP API. Why: the binding has no management-API rate limit; scripts and dev keep working over HTTP.
-- Public view/like counts are read via the edge-cached GET /api/public/stats (src/lib/stats-cache.ts); views are buffered per isolate and flushed to D1 in batches, not queued one job per view. Why: viral posts must not cost one origin or SQL write per visitor.
 - TikTok links are imported server-side by `studioImportTikTok` (tiktok-import.functions.ts) into R2 media/originals/ via a no-watermark resolver, served directly without conversion. Why: TikTok blocks browser downloads and has no clean embed.
 - YouTube imports: `studioImportYouTube` → R2 via optional COBALT_API_URL, else player API. Why: YouTube blocks cloud IPs.
 - No shop page or affiliate links (owner removed them); description links render via `<LinkedText>`.
 
-- Public GETs go through the edge shield (caches.default, src/server.ts + lib/edge-cache.ts). Why: shields Redis/D1.
 
 - Owner video uploads/imports retain their original media URLs and never enqueue conversion jobs; keep attachSource for playback only. Why: no external converter is deployed.

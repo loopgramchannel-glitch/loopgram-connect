@@ -25,7 +25,6 @@ import { Route as StudioRouteImport } from './routes/studio'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as YouRouteImport } from './routes/you'
 import { Route as PostIdRouteImport } from './routes/post.$id'
-import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicJobsRouteImport } from './routes/api/public/jobs'
 import { Route as ApiPublicSearchSyncRouteImport } from './routes/api/public/search-sync'
 
@@ -109,11 +108,6 @@ const PostIdRoute = PostIdRouteImport.update({
   path: '/post/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
-  id: '/api/public/health',
-  path: '/api/public/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicJobsRoute = ApiPublicJobsRouteImport.update({
   id: '/api/public/jobs',
   path: '/api/public/jobs',
@@ -142,7 +136,6 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/you': typeof YouRoute
   '/post/$id': typeof PostIdRoute
-  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/jobs': typeof ApiPublicJobsRoute
   '/api/public/search-sync': typeof ApiPublicSearchSyncRoute
 }
@@ -163,7 +156,6 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/you': typeof YouRoute
   '/post/$id': typeof PostIdRoute
-  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/jobs': typeof ApiPublicJobsRoute
   '/api/public/search-sync': typeof ApiPublicSearchSyncRoute
 }
@@ -185,7 +177,6 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/you': typeof YouRoute
   '/post/$id': typeof PostIdRoute
-  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/jobs': typeof ApiPublicJobsRoute
   '/api/public/search-sync': typeof ApiPublicSearchSyncRoute
 }
@@ -208,7 +199,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/you'
     | '/post/$id'
-    | '/api/public/health'
     | '/api/public/jobs'
     | '/api/public/search-sync'
   fileRoutesByTo: FileRoutesByTo
@@ -229,7 +219,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/you'
     | '/post/$id'
-    | '/api/public/health'
     | '/api/public/jobs'
     | '/api/public/search-sync'
   id:
@@ -250,7 +239,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/you'
     | '/post/$id'
-    | '/api/public/health'
     | '/api/public/jobs'
     | '/api/public/search-sync'
   fileRoutesById: FileRoutesById
@@ -272,7 +260,6 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   YouRoute: typeof YouRoute
   PostIdRoute: typeof PostIdRoute
-  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicJobsRoute: typeof ApiPublicJobsRoute
   ApiPublicSearchSyncRoute: typeof ApiPublicSearchSyncRoute
 }
@@ -391,13 +378,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/health': {
-      id: '/api/public/health'
-      path: '/api/public/health'
-      fullPath: '/api/public/health'
-      preLoaderRoute: typeof ApiPublicHealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/jobs': {
       id: '/api/public/jobs'
       path: '/api/public/jobs'
@@ -432,7 +412,6 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   YouRoute: YouRoute,
   PostIdRoute: PostIdRoute,
-  ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicJobsRoute: ApiPublicJobsRoute,
   ApiPublicSearchSyncRoute: ApiPublicSearchSyncRoute,
 }

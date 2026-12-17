@@ -1,23 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { getPosts, getPublicPost } from "@/lib/posts.functions";
+import { fetchFeed, fetchPost } from "@/lib/api";
 import { appendWatchShorts, loadWatchPost } from "@/lib/watch-post";
 import type { PostT } from "@/lib/posts";
 
-vi.mock("@/lib/posts.functions", () => ({
-  getPosts: vi.fn(),
-  getPublicPost: vi.fn(),
-  getPostsPage: vi.fn(),
+vi.mock("@/lib/api", () => ({
+  fetchFeed: vi.fn(),
+  fetchPost: vi.fn(),
+  fetchManifest: vi.fn(),
+  fetchArchivePage: vi.fn(),
 }));
 afterEach(() => vi.clearAllMocks());
 
 describe("watch loading", () => {
   it("loads only the selected post, never the full feed", async () => {
-    vi.mocked(getPublicPost).mockResolvedValue(null);
+    vi.mocked(fetchPost).mockResolvedValue(null);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await expect(loadWatchPost(client, "selected-post")).resolves.toBeNull();
-    expect(getPublicPost).toHaveBeenCalledWith({ data: { id: "selected-post" } });
-    expect(getPosts).not.toHaveBeenCalled();
+    expect(fetchPost).toHaveBeenCalledWith("selected-post");
+    expect(fetchFeed).not.toHaveBeenCalled();
     client.clear();
   });
   it("appends deferred Shorts without moving or duplicating the playing post", () => {

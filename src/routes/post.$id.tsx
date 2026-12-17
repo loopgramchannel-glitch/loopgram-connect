@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { appendWatchShorts, loadWatchPost } from "@/lib/watch-post";
 
 export const Route = createFileRoute("/post/$id")({
+  // Loaded in the browser from static feed files; the server never fetches or renders feed data.
+  ssr: false,
   head: ({ loaderData, params }) => ({
     meta:
       postShareMeta(loaderData ?? null).length > 1
