@@ -14,10 +14,20 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
-    // The home page is built once into a static file: opening it runs no server code.
-    // Other pages are not listed (the prebuild pass cannot render them yet) and get a
-    // data-free page frame per request; their content loads in the browser from the media CDN.
-    pages: [{ path: "/" }],
+    // Visitor pages with a fixed address are built once into static files: opening them runs
+    // no server code, and their content loads in the browser from the media CDN.
+    // Watch pages (/post/<id>) have one address per video, so they cannot be listed here.
+    pages: [
+      "/",
+      "/shorts",
+      "/explore",
+      "/search",
+      "/about",
+      "/contact",
+      "/dmca",
+      "/privacy",
+      "/terms",
+    ].map((path) => ({ path })),
     prerender: { enabled: true, autoStaticPathsDiscovery: false },
   },
 });

@@ -11,11 +11,6 @@ const LEGACY_KEY = "cookie_consent";
 const MAX_AGE_DAYS: Record<Choice, number> = { denied: REFUSAL_DAYS, granted: 365 };
 const DAY_MS = 86_400_000;
 const CHANGE_EVENT = "consent-change";
-const CONSENT_COUNTRIES =
-  "AT,BE,BG,HR,CY,CZ,DK,EE,FI,FR,DE,GR,HU,IE,IT,LV,LT,LU,MT,NL,PL,PT,RO,SK,SI,ES,SE,IS,LI,NO,GB,CH,RE,GP,MQ,GF,YT,MF,AX,CA".split(
-    ",",
-  );
-let consentRegion: Promise<boolean> | undefined;
 const unsaved: Partial<Record<Purpose, Choice>> = {};
 
 function isPurpose(purpose: string): purpose is Purpose {
@@ -26,36 +21,10 @@ function keyOf(purpose: Purpose): string {
   return `cookie_consent_${purpose}`;
 }
 
-// Optional regional-consent override for deployments requiring consent everywhere.
-function askEverywhere(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    (window as unknown as { consentAskEverywhere?: boolean }).consentAskEverywhere === true
-  );
-}
-
+// Every visitor is asked: finding their country would need a request to our own address,
+// and visitor pages only ever request files from the media CDN.
 function isConsentRequiredRegion(): Promise<boolean> {
-  return (consentRegion ??= askEverywhere() ? Promise.resolve(true) : lookupConsentRegion());
-}
-
-async function lookupConsentRegion(): Promise<boolean> {
-  try {
-    const res = await fetch("/cdn-cgi/trace", { signal: AbortSignal.timeout(2000) });
-    if (!res.ok) return true;
-    const trace = await res.text();
-    // Behind a rewrite proxy the trace answers for the proxy's connection under another host.
-    const host = trace
-      .match(/^h=(.+)$/m)?.[1]
-      ?.trim()
-      .toLowerCase()
-      .replace(/:\d+$/, "");
-    if (host !== location.hostname) return true;
-    const country = trace.match(/^loc=([A-Z0-9]{2})$/m)?.[1];
-    if (!country || country === "XX" || country === "T1") return true;
-    return CONSENT_COUNTRIES.includes(country);
-  } catch {
-    return true;
-  }
+  return Promise.resolve(true);
 }
 
 function storedAnswer(purpose: Purpose): { choice: Choice; stale: boolean } | null {

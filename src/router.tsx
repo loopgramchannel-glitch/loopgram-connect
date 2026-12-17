@@ -30,6 +30,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // Prebuilt pages are stored as folders (/shorts/), so both /shorts and /shorts/ open the
+    // page directly instead of bouncing through a redirect.
+    trailingSlash: "preserve",
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });
