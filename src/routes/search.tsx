@@ -101,6 +101,8 @@ function SearchPage() {
           className="flex h-10 flex-1 items-center rounded-full border bg-secondary/60 pl-4 focus-within:border-primary"
           onSubmit={(e) => {
             e.preventDefault();
+            // Enter shows the results, not the suggestion list.
+            setFocus(false);
             nav({ to: "/search", search: text.trim() ? { q: text.trim() } : {}, replace: true });
             (document.activeElement as HTMLElement)?.blur();
           }}

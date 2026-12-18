@@ -12,4 +12,4 @@
 - `attachSource()` plays file URLs directly; HLS is used only for explicit playlist URLs. Why: lightweight imported MP4s do not need conversion or guessed playlist probes.
 - Import transfers use media-transfer.server.ts with bounded multipart parts and abort on failure. Why: whole videos exceed Worker memory.
 - The client reloads once on missing-chunk errors (chunk-reload.ts). Why: a deploy must never leave a visitor on removed page files.
-- useAuth starts sign-in and site-settings lookups only on account pages (/login, /studio, /settings, /you). Why: plain visitors load no Firebase code and make no server call.
+- useAuth starts sign-in and site-settings lookups only on account pages (/login, /studio, /settings). Why: plain visitors load no Firebase code and make no server call.

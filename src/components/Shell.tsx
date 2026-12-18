@@ -27,7 +27,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const auth = useAuth();
-  const onSearch = useRouterState({ select: (s) => s.location.pathname === "/search" });
+  // The prebuilt file is made at "/search/", the browser opens "/search": both are the search page.
+  const onSearch = useRouterState({
+    select: (s) => s.location.pathname.replace(/\/+$/, "") === "/search",
+  });
   const [offline, setOffline] = useState(false);
   const [wide, setWide] = useState(true);
   // Data saver was removed: clear the old switch so no phone stays in no-animation mode.

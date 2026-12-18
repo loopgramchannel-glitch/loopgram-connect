@@ -11,7 +11,7 @@ export function openCookieSettings() {
 
 export function CookieBanner() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
-  const onPolicy = pathname === "/privacy";
+  const onPolicy = pathname.replace(/\/+$/, "") === "/privacy";
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"banner" | "settings">("banner");
   const [analytics, setAnalytics] = useState(false);

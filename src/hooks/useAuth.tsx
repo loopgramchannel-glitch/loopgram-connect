@@ -39,7 +39,7 @@ const g = globalThis as { __lgAuthCtx?: React.Context<AuthState | null> };
 const Ctx = (g.__lgAuthCtx ??= createContext<AuthState | null>(null));
 
 /** Pages where an account matters. Everywhere else a visitor loads no sign-in code and calls no server. */
-const ACCOUNT_PATHS = /^\/(login|studio|settings|you)(\/|$)/;
+const ACCOUNT_PATHS = /^\/(login|studio|settings)(\/|$)/;
 
 let authPromise: Promise<Auth> | null = null;
 function getAuthLazy(): Promise<Auth> {
